@@ -1,0 +1,147 @@
+{% extends "torneo/base.html" %}
+{% load static %}
+{% block title %}Modo Sapo — Zona Cero En Vivo{% endblock %}
+
+{% block content %}
+<main class="container-public">
+  <section class="hero-banner">
+    <div class="hero-row">
+      <div>
+        <div class="live-chip">
+          <span class="live-chip-dot"></span> Transmisión en Vivo
+        </div>
+        <h1 class="hero-title">Modo Sapo — Zona Cero</h1>
+        <p class="hero-subtitle">
+          Seguimiento público en tiempo real de torneos, inscritos, grupos, llaves y ranking ELO.
+        </p>
+      </div>
+      <div style="min-width:270px;flex:0 1 320px;">
+        <label for="pub-torneo-select"
+          style="color:var(--primary);text-transform:uppercase;font-size:0.7rem;letter-spacing:0.08em;">Torneo en
+          pantalla</label>
+        <select id="pub-torneo-select">
+          {% for t in torneos %}
+          <option value="{{ t.id }}" {% if torneo_seleccionado and torneo_seleccionado.id == t.id %}selected{% endif %}>
+            {{ t.nombre }} — {{ t.categoria }} ({{ t.institucion }}) [{{ t.get_estado_display }}]
+          </option>
+          {% empty %}
+          <option value="">Sin torneos disponibles</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="segmented-tabs" id="pub-tabs-desktop">
+      <button type="button" class="btn btn-primary pub-tab-btn" data-pub-tab="torneos">Torneos</button>
+      <button type="button" class="btn pub-tab-btn" data-pub-tab="inscritos">Inscritos</button>
+      <button type="button" class="btn pub-tab-btn" data-pub-tab="grupos">Grupos</button>
+      <button type="button" class="btn pub-tab-btn" data-pub-tab="llaves">Llaves</button>
+      <button type="button" class="btn pub-tab-btn" data-pub-tab="elo">Ranking ELO</button>
+    </div>
+  </section>
+
+  <section id="pub-sec-torneos" class="module-section active">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Torneos Activos y Archivados</h2>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-pub-refresh">Actualizar</button>
+      </div>
+      <div id="pub-torneos-list" class="grid-auto"></div>
+    </div>
+  </section>
+
+  <section id="pub-sec-inscritos" class="module-section">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Jugadores Inscritos</h2>
+      </div>
+      <div id="pub-inscritos-wrap"></div>
+    </div>
+  </section>
+
+  <section id="pub-sec-grupos" class="module-section">
+    <div id="pub-grupos-wrap"></div>
+  </section>
+
+  <section id="pub-sec-llaves" class="module-section">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Llaves Eliminatorias</h2>
+      </div>
+      <div class="mobile-swipe-hint">← Desliza hacia los lados para ver todas las rondas →</div>
+      <div id="pub-llaves-wrap"></div>
+    </div>
+  </section>
+
+  <section id="pub-sec-elo" class="module-section">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Ranking ELO Público</h2>
+      </div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div>
+          <label for="pub-elo-inst">Institución</label>
+          <select id="pub-elo-inst">
+            <option value="">Todas</option>
+          </select>
+        </div>
+        <div>
+          <label for="pub-elo-cat">Categoría</label>
+          <select id="pub-elo-cat">
+            <option value="">Todas</option>
+          </select>
+        </div>
+      </div>
+      <div id="pub-elo-wrap"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Barra inferior flotante móvil Modo Sapo -->
+<nav class="mobile-bottom-nav" aria-label="Navegación Modo Sapo">
+  <button type="button" class="pub-tab-btn active" data-pub-tab="torneos">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+      <path d="M4 22h16" />
+      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+    </svg>
+    <span>Torneos</span>
+  </button>
+  <button type="button" class="pub-tab-btn" data-pub-tab="inscritos">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+    </svg>
+    <span>Inscritos</span>
+  </button>
+  <button type="button" class="pub-tab-btn" data-pub-tab="grupos">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect width="7" height="7" x="3" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="14" rx="1" />
+      <rect width="7" height="7" x="3" y="14" rx="1" />
+    </svg>
+    <span>Grupos</span>
+  </button>
+  <button type="button" class="pub-tab-btn" data-pub-tab="llaves">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M4 6h5v12H4" />
+      <path d="M9 12h6" />
+      <path d="M20 6h-5v12h5" />
+    </svg>
+    <span>Llaves</span>
+  </button>
+  <button type="button" class="pub-tab-btn" data-pub-tab="elo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+      <polyline points="16 7 22 7 22 13" />
+    </svg>
+    <span>ELO</span>
+  </button>
+</nav>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/publico.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}Zona Cero — Torneos de Tenis de Mesa{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="icon" type="image/jpeg" href="{% static 'img/Cabezara.jpeg' %}">
+  <link rel="stylesheet" href="{% static 'css/zona_cero.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+  <header class="topbar no-print">
+    <a href="{% if es_admin or es_arbitro %}{% url 'torneo:panel_principal' %}{% else %}{% url 'torneo:publico_inicio' %}{% endif %}"
+      class="brand">
+      <img src="{% static 'img/Cabezara.jpeg' %}" alt="Logo Zona Cero" class="brand-logo-img">
+      <span>
+        ZONA CERO
+        <span class="brand-sub">ACADEMIA</span>
+      </span>
+    </a>
+
+    <div class="topbar-right">
+      {% if es_admin %}
+      <div id="admin-session-pill" class="session-pill" data-remaining="{{ admin_session_remaining|default:3600 }}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+        <span>Sesión <strong id="admin-session-timer">60:00</strong></span>
+        <button type="button" id="btn-extend-session" class="btn btn-sm btn-primary">Extender</button>
+      </div>
+      {% endif %}
+
+      <a href="{% url 'torneo:publico_inicio' %}" class="btn btn-sm topbar-sapo-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span class="hide-xs">Modo Sapo</span>
+      </a>
+
+      {% if user.is_authenticated %}
+      {% if perfil_usuario %}
+      <span class="role-badge desktop-only-nav">{{ perfil_usuario.get_rol_display }}</span>
+      {% endif %}
+      {% if es_admin or es_arbitro %}
+      <a href="{% url 'torneo:panel_principal' %}" class="btn btn-sm desktop-only-nav">Panel</a>
+      {% endif %}
+      <a href="{% url 'torneo:mi_perfil' %}" class="btn btn-sm desktop-only-nav">Mi Perfil</a>
+      <form method="post" action="{% url 'torneo:logout' %}" style="display:inline;margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-danger">Salir</button>
+      </form>
+      {% else %}
+      <a href="{% url 'torneo:login' %}" class="btn btn-sm btn-primary">Entrar</a>
+      <a href="{% url 'torneo:registro' %}" class="btn btn-sm desktop-only-nav">Registro</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <div id="toast-area" class="toast-area" aria-live="polite"></div>
+
+  {% block content %}{% endblock %}
+
+  <script src="{% static 'js/core.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+
+</html>

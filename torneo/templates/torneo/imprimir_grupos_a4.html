@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Planillas A4 — {{ torneo.nombre }}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      color: #000;
+      background: #eef2f6;
+      margin: 0;
+      padding: 16px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Barra superior solo visible en pantalla */
+    .toolbar {
+      max-width: 980px;
+      margin: 0 auto 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 8px;
+    }
+    .toolbar-info {
+      font-size: 0.92rem;
+      line-height: 1.3;
+    }
+    .toolbar-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #38bdf8;
+      color: #7dd3fc;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .toolbar-select {
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .toolbar-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .toolbar-btn-all {
+      background: #334155;
+      color: #f8fafc;
+    }
+    .toolbar-btn-all:hover {
+      background: #475569;
+    }
+    .toolbar-btn-print {
+      background: #10b981;
+      color: #031d14;
+    }
+    .toolbar-btn-print:hover {
+      background: #34d399;
+    }
+
+    /* Hoja A4 con cuadrícula 2x2 */
+    .print-page {
+      max-width: 980px;
+      margin: 0 auto 20px;
+      background: #fff;
+      padding: 14px;
+      border-radius: 6px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
+    }
+    .papeletas-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    /* Tarjeta individual con borde punteado de corte */
+    .papeleta {
+      background: #fff;
+      border: 1px dashed #6b7280;
+      padding: 7px 8px 8px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .papeleta.is-wide {
+      grid-column: 1 / -1;
+    }
+
+    .papeleta-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding-bottom: 4px;
+      margin-bottom: 5px;
+      border-bottom: 2px solid #000;
+    }
+    .papeleta-title,
+    .papeleta-grupo {
+      font-size: 9pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+      color: #000;
+    }
+    .papeleta-grupo {
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    /* Tabla de partidos */
+    table.tabla-partidos {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5px solid #000;
+      table-layout: fixed;
+    }
+    table.tabla-partidos th,
+    table.tabla-partidos td {
+      border: 1px solid #000;
+      color: #000;
+      background: #fff;
+      text-align: center;
+      vertical-align: middle;
+    }
+    table.tabla-partidos thead th {
+      font-size: 7pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 4px 2px;
+      border-bottom: 1.5px solid #000;
+      line-height: 1.15;
+    }
+    table.tabla-partidos thead th.col-jugador {
+      text-align: left;
+      padding-left: 5px;
+      width: {% if torneo.mejor_de_sets == 7 %}37%{% elif torneo.mejor_de_sets == 3 %}53%{% else %}45%{% endif %};
+    }
+    table.tabla-partidos thead th.col-set {
+      width: {% if torneo.mejor_de_sets == 7 %}6.6%{% elif torneo.mejor_de_sets == 3 %}9.5%{% else %}7.5%{% endif %};
+    }
+    table.tabla-partidos thead th.col-res {
+      width: {% if torneo.mejor_de_sets == 7 %}16.8%{% elif torneo.mejor_de_sets == 3 %}18.5%{% else %}17.5%{% endif %};
+      font-size: 6.4pt;
+      letter-spacing: -0.02em;
+    }
+    table.tabla-partidos th.col-jugador,
+    table.tabla-partidos td.jugador-cell {
+      border-right: 1.3px solid #000;
+    }
+    table.tabla-partidos th.col-res,
+    table.tabla-partidos td.res-cell {
+      border-left: 1.3px solid #000;
+    }
+    table.tabla-partidos tbody td {
+      padding: 3.5px 2px;
+      height: 22px;
+      font-size: 8pt;
+    }
+    table.tabla-partidos tbody td.jugador-cell {
+      text-align: left;
+      padding: 3.5px 4px 3.5px 5px;
+      font-weight: 800;
+      font-size: 7.4pt;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    table.tabla-partidos tbody td.set-cell {
+      font-weight: 500;
+      font-size: 8pt;
+    }
+    table.tabla-partidos tbody td.res-cell {
+      font-weight: 800;
+      font-size: 8.5pt;
+    }
+    table.tabla-partidos tbody tr.match-bottom td {
+      border-bottom: 1.8px solid #000;
+    }
+    table.tabla-partidos tbody tr:last-child td {
+      border-bottom: 1.5px solid #000;
+    }
+
+    /* Tabla de posiciones del grupo */
+    table.tabla-posiciones {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5px solid #000;
+      margin-top: 5px;
+      table-layout: fixed;
+    }
+    table.tabla-posiciones th,
+    table.tabla-posiciones td {
+      border: 1px solid #000;
+      color: #000;
+      background: #fff;
+      text-align: center;
+      vertical-align: middle;
+    }
+    table.tabla-posiciones thead th {
+      font-size: 6.8pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 4px 2px;
+      border-bottom: 1.5px solid #000;
+      line-height: 1.15;
+    }
+    table.tabla-posiciones thead th.col-lugar {
+      width: 12%;
+    }
+    table.tabla-posiciones thead th.col-pos-nombre {
+      width: 48%;
+      text-align: left;
+      padding-left: 5px;
+    }
+    table.tabla-posiciones thead th.col-pts {
+      width: 11%;
+    }
+    table.tabla-posiciones thead th.col-sets {
+      width: 13%;
+    }
+    table.tabla-posiciones thead th.col-tantos {
+      width: 16%;
+    }
+    table.tabla-posiciones tbody td {
+      padding: 3.5px 2px;
+      height: 21px;
+      font-size: 8pt;
+    }
+    table.tabla-posiciones tbody td.pos-lugar {
+      font-weight: 800;
+      font-size: 8pt;
+    }
+    table.tabla-posiciones tbody td.pos-jugador {
+      text-align: left;
+      padding: 3.5px 4px 3.5px 5px;
+      font-weight: 800;
+      font-size: 7.4pt;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    table.tabla-posiciones tbody td.pos-pts {
+      font-weight: 800;
+      font-size: 8.2pt;
+    }
+    table.tabla-posiciones tbody td.pos-sets,
+    table.tabla-posiciones tbody td.pos-tantos {
+      font-weight: 500;
+      font-size: 8pt;
+    }
+
+    .empty-msg {
+      max-width: 980px;
+      margin: 24px auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 8px;
+      text-align: center;
+      color: #475569;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .print-page {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .papeletas-grid {
+        gap: 6mm 5mm;
+      }
+      .papeleta {
+        padding: 2.5mm 3mm 3mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-info">
+      <strong>{{ torneo.nombre }}{% if torneo.categoria %} — {{ torneo.categoria }}{% endif %}</strong>
+      {% if grupo_seleccionado %}
+        <span class="toolbar-badge">Solo Grupo {{ grupo_seleccionado }}</span>
+      {% else %}
+        <span class="toolbar-badge">Todos los grupos ({{ grupos|length }})</span>
+      {% endif %}
+    </div>
+    <div class="toolbar-actions">
+      {% if grupo_seleccionado %}
+        <a href="{% url 'torneo:imprimir_grupos_a4' torneo.id %}" class="toolbar-btn toolbar-btn-all">Ver todos los grupos</a>
+      {% endif %}
+      {% if todos_grupos|length > 1 %}
+        <select class="toolbar-select" aria-label="Filtrar grupo a imprimir" onchange="window.location.href = this.value;">
+          <option value="{% url 'torneo:imprimir_grupos_a4' torneo.id %}" {% if not grupo_seleccionado %}selected{% endif %}>
+            Todos los grupos ({{ todos_grupos|length }})
+          </option>
+          {% for g_opt in todos_grupos %}
+            <option value="{% url 'torneo:imprimir_grupos_a4' torneo.id %}?grupo={{ g_opt.grupo_numero }}" {% if grupo_seleccionado == g_opt.grupo_numero %}selected{% endif %}>
+              Solo {{ g_opt.titulo }}
+            </option>
+          {% endfor %}
+        </select>
+      {% endif %}
+      <button type="button" class="toolbar-btn toolbar-btn-print" onclick="window.print()">Imprimir</button>
+    </div>
+  </div>
+
+  {% for pagina in grupos_paginas %}
+    <div class="print-page">
+      <div class="papeletas-grid">
+        {% for g in pagina %}
+          <section class="papeleta{% if g.es_planilla_ancha %} is-wide{% endif %}">
+            <div class="papeleta-head">
+              <span class="papeleta-title">{{ torneo.nombre }}{% if torneo.categoria %} — {{ torneo.categoria }}{% endif %}</span>
+              <span class="papeleta-grupo">{{ g.titulo }}</span>
+            </div>
+
+            <table class="tabla-partidos">
+              <thead>
+                <tr>
+                  <th class="col-jugador">PARTIDOS / JUGADOR</th>
+                  {% for s in rango_sets %}<th class="col-set">S{{ s }}</th>{% endfor %}
+                  <th class="col-res">RESULTADO</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in g.partidos %}
+                  <tr class="match-top">
+                    <td class="jugador-cell">{{ p.jugador1_nombre }}</td>
+                    {% for s in rango_sets %}
+                      <td class="set-cell">
+                        {% for item in p.sets %}{% if forloop.counter == s %}{{ item.p1 }}{% endif %}{% endfor %}
+                      </td>
+                    {% endfor %}
+                    <td class="res-cell">{% if p.estado != "POR_COMENZAR" %}{{ p.sets_j1 }}{% endif %}</td>
+                  </tr>
+                  <tr class="match-bottom">
+                    <td class="jugador-cell">{{ p.jugador2_nombre }}</td>
+                    {% for s in rango_sets %}
+                      <td class="set-cell">
+                        {% for item in p.sets %}{% if forloop.counter == s %}{{ item.p2 }}{% endif %}{% endfor %}
+                      </td>
+                    {% endfor %}
+                    <td class="res-cell">{% if p.estado != "POR_COMENZAR" %}{{ p.sets_j2 }}{% endif %}</td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="{{ colspan_partidos }}" style="padding:10px;color:#555;">Sin partidos registrados en este grupo.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+
+            <table class="tabla-posiciones">
+              <thead>
+                <tr>
+                  <th class="col-lugar">LUGAR</th>
+                  <th class="col-pos-nombre">{% if g.es_todos_contra_todos %}POSICIONES GENERALES{% else %}POSICIONES DEL {{ g.titulo|upper }}{% endif %}</th>
+                  <th class="col-pts">PTS</th>
+                  <th class="col-sets">SETS</th>
+                  <th class="col-tantos">TANTOS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for pos in g.posiciones %}
+                  <tr>
+                    <td class="pos-lugar">{{ pos.puesto }}°</td>
+                    <td class="pos-jugador">{% if g.tiene_resultados %}{{ pos.nombre_jugador }}{% endif %}</td>
+                    <td class="pos-pts">{% if g.tiene_resultados %}{{ pos.puntos_tabla }}{% endif %}</td>
+                    <td class="pos-sets">{% if g.tiene_resultados %}{{ pos.sets_favor }}-{{ pos.sets_contra }}{% endif %}</td>
+                    <td class="pos-tantos">{% if g.tiene_resultados %}{{ pos.tantos_favor }}-{{ pos.tantos_contra }}{% endif %}</td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="5" style="padding:8px;color:#555;">Sin jugadores asignados.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </section>
+        {% endfor %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="empty-msg">No hay grupos con jugadores para imprimir.</div>
+  {% endfor %}
+</body>
+</html>

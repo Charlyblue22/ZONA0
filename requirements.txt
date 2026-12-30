@@ -1,0 +1,5 @@
+Django>=6.1,<7.0
+python-dotenv>=1.0
+# Opcional para producción con MySQL/MariaDB (utf8mb4):
+# mysqlclient>=2.2
+# o PyMySQL>=1.1

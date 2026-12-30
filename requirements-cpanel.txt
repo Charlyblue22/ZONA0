@@ -1,0 +1,4 @@
+# Dependencias para despliegue en cPanel (Setup Python App / Passenger)
+-r requirements.txt
+whitenoise>=6.8
+PyMySQL>=1.1

@@ -1,0 +1,5 @@
+# Dependencias para despliegue en Render (Web Service Python + PostgreSQL)
+-r requirements.txt
+gunicorn>=23.0
+whitenoise>=6.8
+psycopg[binary]>=3.2

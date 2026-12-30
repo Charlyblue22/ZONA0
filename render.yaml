@@ -1,0 +1,32 @@
+databases:
+  - name: zona-cero-db
+    plan: free
+    databaseName: zona_cero
+    user: zona_cero_user
+
+services:
+  - type: web
+    name: zona-cero
+    runtime: python
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: gunicorn core.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DB_ENGINE
+        value: postgres
+      - key: DATABASE_URL
+        fromDatabase:
+          name: zona-cero-db
+          property: connectionString
+      - key: ADMIN_SESSION_TIMEOUT_SECONDS
+        value: "3600"
+      - key: LOGIN_MAX_ATTEMPTS
+        value: "5"
+      - key: LOGIN_LOCKOUT_SECONDS
+        value: "900"

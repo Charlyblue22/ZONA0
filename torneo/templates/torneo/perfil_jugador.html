@@ -1,0 +1,175 @@
+{% extends "torneo/base.html" %}
+{% block title %}Mi Perfil — Zona Cero{% endblock %}
+
+{% block content %}
+<main class="container-public">
+  <section class="hero-banner">
+    <div class="hero-row">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <div class="athlete-avatar" aria-hidden="true">{{ perfil.display_name|slice:":2"|upper }}</div>
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h1 class="hero-title">{{ perfil.display_name }}</h1>
+            <span class="badge badge-archivado">{{ perfil.insignia|default:"Jugador" }}</span>
+          </div>
+          <p class="hero-subtitle">
+            {% if perfil.club %}Club {{ perfil.club }}{% endif %}
+            {% if perfil.institucion %} • {{ perfil.institucion }}{% endif %}
+            {% if perfil.lema %} — <em>"{{ perfil.lema }}"</em>{% endif %}
+          </p>
+        </div>
+      </div>
+      <div>
+        <span class="role-badge">{{ perfil.get_rol_display }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Mi Ranking ELO por Institución y Categoría</h2>
+    </div>
+    {% if perfiles_elo %}
+      <div class="grid-auto">
+        {% for pe in perfiles_elo %}
+          <div class="stat-card">
+            <div class="stat-label">{{ pe.institucion }} — {{ pe.categoria }}</div>
+            <div class="stat-value text-primary">{{ pe.elo_actual }} <span style="font-size:0.85rem;font-weight:600;color:var(--text-muted);">pts</span></div>
+            <div class="text-muted" style="font-size:0.82rem;margin-top:6px;display:flex;justify-content:space-between;">
+              <span>Máx: <strong style="color:#fff;">{{ pe.max_elo }}</strong></span>
+              <span>PJ: {{ pe.partidos_jugados }} ({{ pe.victorias }}V - {{ pe.derrotas }}D)</span>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-muted" style="margin:0;">Aún no registras partidos en llaves finales puntuables para ELO (base inicial: 1200).</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Editar Datos Personales, Insignia y Lema</h2>
+    </div>
+
+    {% if guardado %}
+      <div class="alert-success">Tu perfil se actualizó correctamente.</div>
+    {% endif %}
+    {% if form.errors %}
+      <div class="alert-error">
+        {% for field, errors in form.errors.items %}
+          {% for err in errors %}<div>{{ err }}</div>{% endfor %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="grid-3">
+        <div>
+          <label for="{{ form.nombre_completo.id_for_label }}">Nombre completo</label>
+          {{ form.nombre_completo }}
+        </div>
+        <div>
+          <label for="{{ form.email.id_for_label }}">Correo electrónico</label>
+          {{ form.email }}
+        </div>
+        <div>
+          <label for="{{ form.telefono.id_for_label }}">Teléfono (privado)</label>
+          {{ form.telefono }}
+        </div>
+        <div>
+          <label for="{{ form.club.id_for_label }}">Club</label>
+          {{ form.club }}
+        </div>
+        <div>
+          <label for="{{ form.institucion.id_for_label }}">Institución</label>
+          {{ form.institucion }}
+        </div>
+        <div>
+          <label for="{{ form.insignia.id_for_label }}">Insignia</label>
+          {{ form.insignia }}
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <label for="{{ form.lema.id_for_label }}">Lema deportivo</label>
+        {{ form.lema }}
+      </div>
+      <div style="margin-top:16px;">
+        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+      </div>
+    </form>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Mis Participaciones en Torneos</h2>
+      </div>
+      {% if inscripciones %}
+        <div class="table-wrap">
+          <table class="responsive-cards">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Torneo</th>
+                <th>Categoría</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ins in inscripciones %}
+                <tr>
+                  <td data-label="Fecha">{{ ins.torneo.fecha|date:"d/m/Y" }}</td>
+                  <td data-label="Torneo"><strong>{{ ins.torneo.nombre }}</strong><br><small class="text-muted">{{ ins.torneo.institucion }}</small></td>
+                  <td data-label="Categoría">{{ ins.torneo.categoria }}</td>
+                  <td data-label="Estado"><span class="badge badge-activo">{{ ins.torneo.get_estado_display }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted" style="margin:0;">No se encontraron participaciones vinculadas aún.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Historial de Variaciones ELO</h2>
+      </div>
+      {% if historial_elo %}
+        <div class="table-wrap">
+          <table class="responsive-cards">
+            <thead>
+              <tr>
+                <th>Torneo / Motivo</th>
+                <th>Rival</th>
+                <th>Variación</th>
+                <th>Nuevo ELO</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for h in historial_elo %}
+                <tr>
+                  <td data-label="Torneo">{{ h.torneo_nombre|default:h.motivo }}</td>
+                  <td data-label="Rival">{{ h.rival_nombre|default:"-" }}</td>
+                  <td data-label="Variación">
+                    <strong class="{% if h.delta >= 0 %}text-success{% else %}text-danger{% endif %}">
+                      {% if h.delta >= 0 %}+{% endif %}{{ h.delta }}
+                    </strong>
+                    {% if h.revertido %}<span class="badge badge-borrador">Revertido</span>{% endif %}
+                  </td>
+                  <td data-label="Nuevo ELO"><strong>{{ h.elo_nuevo }}</strong></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted" style="margin:0;">Sin movimientos ELO registrados todavía.</p>
+      {% endif %}
+    </section>
+  </div>
+</main>
+{% endblock %}

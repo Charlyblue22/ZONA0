@@ -1,0 +1,708 @@
+{% extends "torneo/base.html" %}
+{% load static %}
+{% block title %}Panel Operativo — Zona Cero{% endblock %}
+
+{% block content %}
+<div class="app-shell" id="panel-root" data-es-admin="{{ es_admin|yesno:'true,false' }}"
+  data-es-admin-principal="{{ es_admin_principal|yesno:'true,false' }}"
+  data-es-arbitro="{{ es_arbitro|yesno:'true,false' }}"
+  data-mi-institucion="{{ perfil_usuario.institucion|default:'' }}"
+  data-torneo-inicial="{{ torneo_activo.id|default:'' }}">
+
+  <!-- Sidebar escritorio moderna con iconos SVG -->
+  <aside class="sidebar">
+    <div class="sidebar-selector-box">
+      <label for="global-torneo-select"
+        style="color:var(--primary);text-transform:uppercase;font-size:0.68rem;letter-spacing:0.08em;">Torneo
+        activo</label>
+      <select id="global-torneo-select">
+        {% for t in torneos %}
+        <option value="{{ t.id }}" {% if torneo_activo and torneo_activo.id == t.id %}selected{% endif %}>
+          {{ t.nombre }} ({{ t.categoria }})
+        </option>
+        {% empty %}
+        <option value="">Sin torneos</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {% if es_admin %}
+    <div class="sidebar-group-label">Organización</div>
+    <button type="button" class="nav-btn active" data-module="torneos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+        <path d="M4 22h16" />
+        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+      </svg>
+      <span>Torneos</span>
+    </button>
+    <button type="button" class="nav-btn" data-module="inscripciones">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <line x1="19" x2="19" y1="8" y2="14" />
+        <line x1="22" x2="16" y1="11" y2="11" />
+      </svg>
+      <span>Inscripciones</span>
+    </button>
+    {% endif %}
+
+    <div class="sidebar-group-label">Competencia</div>
+    <button type="button" class="nav-btn {% if es_arbitro %}active{% endif %}" data-module="grupos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect width="7" height="7" x="3" y="3" rx="1" />
+        <rect width="7" height="7" x="14" y="3" rx="1" />
+        <rect width="7" height="7" x="14" y="14" rx="1" />
+        <rect width="7" height="7" x="3" y="14" rx="1" />
+      </svg>
+      <span>Grupos / TCT</span>
+    </button>
+    <button type="button" class="nav-btn" data-module="clasificacion">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M12 20V10" />
+        <path d="M18 20V4" />
+        <path d="M6 20v-4" />
+      </svg>
+      <span>Clasificación</span>
+    </button>
+    <button type="button" class="nav-btn" data-module="llaves">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M4 6h5v12H4" />
+        <path d="M9 12h6" />
+        <path d="M20 6h-5v12h5" />
+      </svg>
+      <span>Llaves</span>
+    </button>
+    <button type="button" class="nav-btn" data-module="mesas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+      </svg>
+      <span>Mesas y Luces</span>
+    </button>
+
+    {% if es_admin %}
+    <div class="sidebar-group-label">Gestión y Ranking</div>
+    <button type="button" class="nav-btn" data-module="caja">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect width="20" height="14" x="2" y="5" rx="2" />
+        <line x1="2" x2="22" y1="10" y2="10" />
+      </svg>
+      <span>Caja (CLP)</span>
+    </button>
+    <button type="button" class="nav-btn" data-module="historial">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+        <path d="M12 7v5l4 2" />
+      </svg>
+      <span>Historial</span>
+    </button>
+    <button type="button" class="nav-btn" data-module="elo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+        <polyline points="16 7 22 7 22 13" />
+      </svg>
+      <span>Ranking ELO</span>
+    </button>
+    <button type="button" class="nav-btn" data-module="admin">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      </svg>
+      <span>Administración</span>
+    </button>
+    {% endif %}
+  </aside>
+
+  <!-- Contenido principal -->
+  <main class="main-content">
+
+    <!-- Selector rápido de torneo en teléfono -->
+    <div class="mobile-torneo-bar">
+      <label for="mobile-top-torneo-select">Torneo activo</label>
+      <select id="mobile-top-torneo-select">
+        {% for t in torneos %}
+        <option value="{{ t.id }}" {% if torneo_activo and torneo_activo.id == t.id %}selected{% endif %}>
+          {{ t.nombre }} ({{ t.categoria }})
+        </option>
+        {% empty %}
+        <option value="">Sin torneos</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Hero resumen del torneo activo -->
+    <section class="hero-banner" id="panel-hero-banner">
+      <div class="hero-row">
+        <div>
+          <div class="live-chip">
+            <span class="live-chip-dot"></span>
+            <span id="hero-torneo-estado">{% if torneo_activo %}{{ torneo_activo.get_estado_display }}{% else %}Panel
+              Operativo{% endif %}</span>
+          </div>
+          <h1 class="hero-title" id="hero-torneo-nombre">
+            {% if torneo_activo %}{{ torneo_activo.nombre }}{% else %}Centro de Control Zona Cero{% endif %}
+          </h1>
+          <p class="hero-subtitle" id="hero-torneo-meta">
+            {% if torneo_activo %}
+            {{ torneo_activo.institucion }} • {{ torneo_activo.categoria }} • Mejor de {{ torneo_activo.mejor_de_sets }}
+            sets • {{ torneo_activo.cantidad_mesas }} mesas
+            {% else %}
+            Crea o selecciona un torneo para comenzar a gestionar inscripciones, grupos, llaves y ELO.
+            {% endif %}
+          </p>
+        </div>
+        <div class="btn-group">
+          <a href="{% url 'torneo:publico_inicio' %}" class="btn btn-sm" target="_blank">Abrir Modo Sapo</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO 1: TORNEOS ==================== -->
+    {% if es_admin %}
+    <section id="sec-torneos" class="module-section active">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="torneo-form-title">Crear / Editar Torneo</h2>
+          <button type="button" class="btn btn-sm" id="btn-torneo-reset-form">Limpiar formulario</button>
+        </div>
+        <form id="form-torneo">
+          <input type="hidden" id="t-id" value="">
+          <div class="grid-4">
+            <div>
+              <label for="t-institucion">Institución</label>
+              <input id="t-institucion" type="text" required value="{{ perfil_usuario.institucion|default:'' }}" {% if not es_admin_principal and perfil_usuario.institucion %}readonly{% endif %}>
+            </div>
+            <div>
+              <label for="t-nombre">Nombre del torneo</label>
+              <input id="t-nombre" type="text" required placeholder="Ej: Abierto de Invierno">
+            </div>
+            <div>
+              <label for="t-categoria">Categoría</label>
+              <input id="t-categoria" type="text" required placeholder="Ej: Todo Competidor">
+            </div>
+            <div>
+              <label for="t-juez">Juez general</label>
+              <input id="t-juez" type="text" placeholder="Nombre del juez">
+            </div>
+            <div>
+              <label for="t-fecha">Fecha</label>
+              <input id="t-fecha" type="date" required>
+            </div>
+            <div>
+              <label for="t-sets">Formato Sets</label>
+              <select id="t-sets">
+                <option value="3">Mejor de 3</option>
+                <option value="5" selected>Mejor de 5</option>
+                <option value="7">Mejor de 7</option>
+              </select>
+            </div>
+            <div>
+              <label for="t-mesas">Mesas (1 a 30)</label>
+              <input id="t-mesas" type="number" min="1" max="30" value="4" required>
+            </div>
+            <div>
+              <label for="t-grupos">Grupos (1 a 30)</label>
+              <input id="t-grupos" type="number" min="1" max="30" value="4" required>
+            </div>
+            <div>
+              <label for="t-modo">Modalidad</label>
+              <select id="t-modo">
+                <option value="GRUPOS">Fase de Grupos y Llaves</option>
+                <option value="TODOS_CONTRA_TODOS">Emergencia: Todos contra Todos (2-10)</option>
+              </select>
+            </div>
+            <div>
+              <label for="t-cuota">Cuota (CLP)</label>
+              <input id="t-cuota" type="number" min="0" value="5000" required>
+            </div>
+          </div>
+          <div class="btn-group" style="margin-top:14px;">
+            <button type="submit" class="btn btn-primary">Guardar Torneo</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Torneos Disponibles</h2>
+          <button type="button" class="btn btn-sm" id="btn-reload-torneos">Recargar</button>
+        </div>
+        <div id="torneos-list-wrap"></div>
+      </div>
+
+      <div class="card" id="card-permisos-torneo">
+        <div class="card-header">
+          <h2 class="card-title">Permisos Compartidos y Árbitros del Torneo Activo</h2>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="perm-admins-select">Admins con permiso de edición (Ctrl+Click múltiple)</label>
+            <select id="perm-admins-select" multiple size="4">
+              {% for adm in admins_disponibles %}
+              <option value="{{ adm.id }}">{{ adm.perfil.display_name }} ({{ adm.perfil.institucion|default:"Global" }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="perm-arbitros-select">Árbitros asignados explícitamente</label>
+            <select id="perm-arbitros-select" multiple size="4">
+              {% for arb in arbitros_disponibles %}
+              <option value="{{ arb.id }}">{{ arb.perfil.display_name }} ({{ arb.perfil.institucion }})</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:14px;">
+          <button type="button" class="btn btn-primary" id="btn-guardar-permisos">Guardar Permisos y Árbitros</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO 2: INSCRIPCIONES ==================== -->
+    <section id="sec-inscripciones" class="module-section">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Inscripción Rápida (Flujo con Teclado: Enter avanza)</h2>
+          <span class="badge badge-archivado">Máximo 3 jugadores por grupo</span>
+        </div>
+        <form id="form-inscripcion-rapida" class="grid-4" style="align-items:end;">
+          <div>
+            <label for="ins-jugador">1. Jugador</label>
+            <input id="ins-jugador" type="text" required placeholder="Nombre del jugador" autocomplete="off">
+          </div>
+          <div>
+            <label for="ins-club">2. Club</label>
+            <input id="ins-club" type="text" placeholder="Club o escuela" autocomplete="off">
+          </div>
+          <div>
+            <label for="ins-pago">3. Estado de pago</label>
+            <select id="ins-pago">
+              <option value="EFECTIVO">Efectivo</option>
+              <option value="TRANSFERENCIA">Transferencia</option>
+              <option value="PENDIENTE" selected>Pendiente</option>
+              <option value="BECADO">Becado</option>
+              <option value="POR_ASIGNAR">Por asignar</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;align-items:end;">
+            <div style="flex:1;">
+              <label for="ins-grupo">4. Grupo (opc.)</label>
+              <input id="ins-grupo" type="number" min="1" max="30" placeholder="Manual">
+            </div>
+            <button type="submit" id="btn-ins-registrar" class="btn btn-primary">Registrar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Inscritos y Asignación Manual de Grupo</h2>
+          <span id="ins-contador" class="badge badge-activo">0 inscritos</span>
+        </div>
+        <div id="inscripciones-wrap"></div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- ==================== MÓDULO 3: GRUPOS / TODOS CONTRA TODOS ==================== -->
+    <section id="sec-grupos" class="module-section {% if es_arbitro %}active{% endif %}">
+      <div class="btn-group" style="justify-content:flex-end;margin-bottom:12px;">
+        <a href="{% if torneo_activo %}{% url 'torneo:imprimir_grupos_a4' torneo_activo.id %}{% else %}#{% endif %}" target="_blank" class="btn btn-sm btn-print-todos" id="btn-imprimir-a4">Imprimir todos los grupos</a>
+        <a href="#" target="_blank" class="btn btn-sm btn-print-actual is-disabled" id="btn-imprimir-grupo-sel" aria-disabled="true">Imprimir grupo seleccionado</a>
+        {% if es_admin %}
+        <button type="button" class="btn btn-sm btn-warning" id="btn-modo-tct">Activar Modo Emergencia Todos contra Todos (2-10)</button>
+        {% endif %}
+      </div>
+      <div id="grupos-wrap"></div>
+    </section>
+
+    <!-- ==================== MÓDULO 3.5: CLASIFICACIÓN (1° Y 2°) ==================== -->
+    <section id="sec-clasificacion" class="module-section">
+      <div class="card clasif-card">
+        <div class="clasif-header">
+          <div class="clasif-title-group">
+            <h2 class="clasif-heading">CLASIFICACIÓN (1° Y 2°)</h2>
+            <span class="clasif-count-pill" id="clasif-total-badge">0 CLASIFICADOS</span>
+          </div>
+          <button type="button" class="btn btn-sembrar-llaves" id="btn-clasif-sembrar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path d="M16 8h.01" />
+              <path d="M8 8h.01" />
+              <path d="M8 16h.01" />
+              <path d="M16 16h.01" />
+              <path d="M12 12h.01" />
+            </svg>
+            SEMBRAR LLAVES
+          </button>
+        </div>
+        <div id="clasificacion-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO 4: LLAVES Y PODIO ==================== -->
+    <section id="sec-llaves" class="module-section">
+      <div id="podio-panel-wrap"></div>
+      <div class="card">
+        <div class="mobile-swipe-hint">← Desliza hacia los lados para ver todas las rondas →</div>
+        <div id="llaves-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO 5: MESAS Y LUCES ==================== -->
+    <section id="sec-mesas" class="module-section">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Luces de Estado por Grupo</h2>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-reload-mesas">Actualizar Tablero</button>
+        </div>
+        <div id="luces-grupos-wrap" class="btn-group"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Tablero de Mesas en Vivo</h2>
+        </div>
+        <div id="mesas-grid-wrap" class="grid-auto"></div>
+      </div>
+    </section>
+
+    {% if es_admin %}
+    <!-- ==================== MÓDULO 6: CAJA ==================== -->
+    <section id="sec-caja" class="module-section">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Caja del Torneo (CLP)</h2>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <label for="caja-cuota-input" style="margin:0;">Cuota CLP:</label>
+            <input id="caja-cuota-input" type="number" min="0" value="5000" style="width:120px;">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-guardar-cuota">Actualizar</button>
+          </div>
+        </div>
+        <div id="caja-stats-wrap" class="grid-4"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Registrar Premio / Egreso / Ingreso Extra</h2>
+          </div>
+          <form id="form-caja-mov">
+            <div class="grid-3">
+              <div>
+                <label for="mov-tipo">Tipo</label>
+                <select id="mov-tipo">
+                  <option value="PREMIO">Premio</option>
+                  <option value="EGRESO">Egreso operativo</option>
+                  <option value="INGRESO_EXTRA">Ingreso extra</option>
+                </select>
+              </div>
+              <div>
+                <label for="mov-concepto">Concepto</label>
+                <input id="mov-concepto" type="text" required placeholder="Ej: 1er lugar / Pelotas">
+              </div>
+              <div>
+                <label for="mov-monto">Monto (CLP)</label>
+                <input id="mov-monto" type="number" min="1" required>
+              </div>
+            </div>
+            <div style="margin-top:12px;">
+              <button type="submit" class="btn btn-primary">Registrar Movimiento</button>
+            </div>
+          </form>
+          <div id="caja-movs-wrap" style="margin-top:14px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Estado de Pagos de Inscritos</h2>
+          </div>
+          <div id="caja-inscritos-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO 7: HISTORIAL ==================== -->
+    <section id="sec-historial" class="module-section">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Historial de Torneos Archivados</h2>
+          <button type="button" class="btn btn-sm" id="btn-reload-historial">Actualizar</button>
+        </div>
+        <div id="historial-list-wrap"></div>
+      </div>
+      <div class="card" id="historial-detalle-card" style="display:none;">
+        <div class="card-header">
+          <h2 class="card-title" id="historial-detalle-title">Detalle Completo</h2>
+          <button type="button" class="btn btn-sm" id="btn-cerrar-hist-det">Cerrar</button>
+        </div>
+        <div id="historial-detalle-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO 8: RANKING ELO ==================== -->
+    <section id="sec-elo" class="module-section">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Ranking ELO (BD Separada)</h2>
+          <div class="btn-group">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-elo-sync">Sincronizar Torneo Activo</button>
+            <button type="button" class="btn btn-sm btn-warning" id="btn-elo-depurar">Depurar Institución</button>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div>
+            <label for="elo-filter-inst">Institución</label>
+            <select id="elo-filter-inst">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div>
+            <label for="elo-filter-cat">Categoría</label>
+            <select id="elo-filter-cat">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:end;">
+            <button type="button" class="btn btn-primary" id="btn-elo-filtrar" style="width:100%;">Filtrar
+              Ranking</button>
+          </div>
+        </div>
+        <div id="elo-ranking-wrap"></div>
+      </div>
+      <div class="card" id="elo-historial-card" style="display:none;">
+        <div class="card-header">
+          <h2 class="card-title" id="elo-hist-title">Historial ELO</h2>
+          <button type="button" class="btn btn-sm" id="btn-cerrar-elo-hist">Cerrar</button>
+        </div>
+        <div id="elo-hist-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO 9: ADMINISTRACIÓN ==================== -->
+    <section id="sec-admin" class="module-section">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Gestión de Staff (Admins y Árbitros)</h2>
+          </div>
+          <form id="form-staff">
+            <div class="grid-2">
+              <div>
+                <label for="st-username">Usuario</label>
+                <input id="st-username" type="text" required>
+              </div>
+              <div>
+                <label for="st-nombre">Nombre completo</label>
+                <input id="st-nombre" type="text" required>
+              </div>
+              <div>
+                <label for="st-email">Correo</label>
+                <input id="st-email" type="email">
+              </div>
+              <div>
+                <label for="st-rol">Rol</label>
+                <select id="st-rol">
+                  {% if es_admin_principal %}
+                  <option value="ADMIN_PRINCIPAL">Admin Principal</option>
+                  <option value="ADMIN_INSTITUCION">Admin de Institución</option>
+                  {% endif %}
+                  <option value="ARBITRO" selected>Árbitro</option>
+                </select>
+              </div>
+              <div>
+                <label for="st-inst">Institución</label>
+                <input id="st-inst" type="text" value="{{ perfil_usuario.institucion|default:'' }}" {% if not es_admin_principal %}readonly{% endif %}>
+              </div>
+              <div>
+                <label for="st-pass">Contraseña</label>
+                <input id="st-pass" type="password" required minlength="8">
+              </div>
+              <div>
+                <label for="st-rut">RUT (privado)</label>
+                <input id="st-rut" type="text" placeholder="12.345.678-9">
+              </div>
+              <div>
+                <label for="st-tel">Teléfono (privado)</label>
+                <input id="st-tel" type="text">
+              </div>
+              <div>
+                <label for="st-banco">Banco</label>
+                <input id="st-banco" type="text">
+              </div>
+              <div>
+                <label for="st-tipocta">Tipo de cuenta</label>
+                <input id="st-tipocta" type="text" placeholder="Vista / Corriente">
+              </div>
+            </div>
+            <div style="margin-top:8px;">
+              <label for="st-numcta">Número de cuenta</label>
+              <input id="st-numcta" type="text">
+            </div>
+            <div style="margin-top:14px;">
+              <button type="submit" class="btn btn-primary">Crear Usuario Staff</button>
+            </div>
+          </form>
+          <div id="staff-list-wrap" style="margin-top:16px;"></div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Chat entre Admins</h2>
+              <button type="button" class="btn btn-sm btn-danger" id="btn-chat-limpiar">Limpiar Chat</button>
+            </div>
+            <div id="chat-box" class="chat-box"></div>
+            <form id="form-chat" style="display:flex;gap:8px;">
+              <input id="chat-input" type="text" placeholder="Escribe un mensaje..." required>
+              <button type="submit" class="btn btn-primary">Enviar</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Usuarios Conectados (últimos 5 min)</h2>
+              <button type="button" class="btn btn-sm" id="btn-reload-online">Actualizar</button>
+            </div>
+            <div id="online-list-wrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Respaldo JSON (Exportar / Importar)</h2>
+            </div>
+            <div class="btn-group" style="margin-bottom:10px;">
+              <a href="{% url 'torneo:api_exportar_json' %}" class="btn btn-primary">Exportar JSON</a>
+            </div>
+            <label for="json-import-file">Importar archivo JSON (no sobrescribe torneos ajenos)</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input id="json-import-file" type="file" accept=".json,application/json">
+              <button type="button" class="btn btn-warning" id="btn-importar-json">Importar</button>
+            </div>
+          </div>
+
+          <div class="card" style="border-color:rgba(244,63,94,0.45);">
+            <div class="card-header">
+              <h2 class="card-title text-danger">Reseteo de Sectores (Requiere Contraseña)</h2>
+            </div>
+            <form id="form-reset-sector">
+              <div class="grid-2">
+                <div>
+                  <label for="reset-sector">Sector a resetear</label>
+                  <select id="reset-sector">
+                    <option value="grupos_torneo">Partidos de grupos (torneo activo)</option>
+                    <option value="llaves_torneo">Llaves y ELO (torneo activo)</option>
+                    <option value="historial_institucion">Historial archivado (institución)</option>
+                    <option value="chat_institucion">Chat (institución)</option>
+                    <option value="elo_institucion">Ranking ELO (institución)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="reset-password">Confirma tu contraseña actual</label>
+                  <input id="reset-password" type="password" required autocomplete="current-password">
+                </div>
+              </div>
+              <div style="margin-top:12px;">
+                <button type="submit" class="btn btn-danger">Ejecutar Reseteo Seguro</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+  </main>
+</div>
+
+<!-- Barra inferior flotante móvil + drawer de módulos -->
+<nav class="mobile-bottom-nav" aria-label="Navegación móvil">
+  {% if es_admin %}
+  <button type="button" class="mob-nav-btn active" data-module="torneos">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+      <path d="M4 22h16" />
+      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+    </svg>
+    <span>Torneos</span>
+  </button>
+  <button type="button" class="mob-nav-btn" data-module="inscripciones">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+    </svg>
+    <span>Inscritos</span>
+  </button>
+  {% endif %}
+  <button type="button" class="mob-nav-btn {% if es_arbitro %}active{% endif %}" data-module="grupos">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect width="7" height="7" x="3" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="14" rx="1" />
+      <rect width="7" height="7" x="3" y="14" rx="1" />
+    </svg>
+    <span>Grupos</span>
+  </button>
+  <button type="button" class="mob-nav-btn" data-module="llaves">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M4 6h5v12H4" />
+      <path d="M9 12h6" />
+      <path d="M20 6h-5v12h5" />
+    </svg>
+    <span>Llaves</span>
+  </button>
+  <button type="button" id="btn-mobile-drawer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="4" y1="6" x2="20" y2="6" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="18" x2="20" y2="18" />
+    </svg>
+    <span>Módulos</span>
+  </button>
+</nav>
+
+<div id="mobile-drawer-backdrop" class="mobile-drawer-backdrop"></div>
+<div id="mobile-drawer" class="mobile-drawer" role="dialog" aria-label="Menú de módulos">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <strong style="font-size:0.86rem;letter-spacing:0.05em;text-transform:uppercase;color:var(--primary);">Módulos y
+      Accesos</strong>
+    <button type="button" class="btn btn-sm" id="btn-close-mobile-drawer">Cerrar</button>
+  </div>
+  <div style="margin-bottom:12px;">
+    <label for="mobile-torneo-select">Torneo activo</label>
+    <select id="mobile-torneo-select"></select>
+  </div>
+  <div class="mobile-drawer-grid">
+    <button type="button" class="btn btn-sm mob-drawer-btn" data-module="clasificacion">Clasificación (1° y 2°)</button>
+    <button type="button" class="btn btn-sm mob-drawer-btn" data-module="mesas">Mesas y Luces</button>
+    {% if es_admin %}
+    <button type="button" class="btn btn-sm mob-drawer-btn" data-module="caja">Caja (CLP)</button>
+    <button type="button" class="btn btn-sm mob-drawer-btn" data-module="historial">Historial</button>
+    <button type="button" class="btn btn-sm mob-drawer-btn" data-module="elo">Ranking ELO</button>
+    <button type="button" class="btn btn-sm mob-drawer-btn" data-module="admin">Administración</button>
+    {% endif %}
+    <a href="{% url 'torneo:mi_perfil' %}" class="btn btn-sm">Mi Perfil</a>
+    <a href="{% url 'torneo:publico_inicio' %}" class="btn btn-sm">Modo Sapo</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/panel.js' %}"></script>
+{% endblock %}
